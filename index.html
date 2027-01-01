@@ -398,7 +398,7 @@
   // Прогноз: месяц прошлого года × темп текущего (см. server/metrics.py forecast_block)
   function renderForecast(o, year, prevYear) {
     const box = $('forecast'), f = o.forecast;
-    if (!f) { box.hidden = true; return; }
+    if (!f) { box.hidden = false; $('fc-sub').textContent = 'Прогноз недоступен: неполная база'; $('fc-year').textContent = 'нет данных'; $('fc-range').textContent = ''; $('fc-vs').textContent = ''; $('fc-months').innerHTML = ''; $('fc-tempo').textContent = 'Отсутствующие данные не считаются нулевой выручкой.'; return; }
     box.hidden = false;
     const y = f.year;
     $('fc-sub').textContent = `${year} · факт до ${dayLabel(o.today.date)} + оценка остатка`;
@@ -411,9 +411,9 @@
       return `<div><div class="l">${name}${m.fact !== null ? ' · идёт' : ''}</div><b>≈ ${short(m.point)}</b>${factLine}</div>`;
     }).join('');
     const x = (k) => (k === null || k === undefined) ? '—' : '×' + k.toFixed(2).replace('.', ',');
-    $('fc-tempo').textContent = f.k === null
-      ? `Сумма прогнозов объектов. Метод: месяц ${prevYear} × темп ${year}; темп — среднее «года в моменте» и последних ${f.recent_days / 7} недель, диапазон — между ними.`
-      : `Метод: месяц ${prevYear} × темп ${year}. Темп года в моменте ${x(f.k_ytd)}, последних ${f.recent_days / 7} недель ${x(f.k_recent)} → рабочий ${x(f.k)}; диапазон — между двумя темпами. Не учитывает то, чего не было в ${prevYear}.`;
+    $('fc-tempo').textContent = f.method && f.method.startsWith('seasonal_v2')
+      ? (f.k === null ? 'Пробная сезонная модель: сумма прогнозов объектов. ' : 'Пробная сезонная модель: прошлогодняя база по месяцам; темп последних 8 недель ' + x(f.k_recent) + ', полных пар дней: ' + f.paired_days + ', по ' + (f.trend_last_day || '—') + '. Влияние темпа уменьшается вдвое каждые 2 месяца. ') + 'Открытый день не влияет на темп. Диапазон сценарный, не доверительный интервал. ' + (f.notes || []).join('; ')
+      : 'Прежняя модель прогноза';
   }
 
   // Посетители по видам билетов (режим «чел.», объект с people_groups)

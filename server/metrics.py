@@ -143,7 +143,7 @@ def _ratio(series: Series, start: dt.date, end: dt.date, pstart: dt.date, pend: 
     return sum_range(series, start, end) / prev if prev > 0 else None
 
 
-def forecast_block(series: Series, today: dt.date) -> Optional[dict]:
+def legacy_forecast_block(series: Series, today: dt.date) -> Optional[dict]:
     """Прогноз до конца года: месяц 2025 × темп 2026. Темп — среднее «года в моменте» и последних 8 недель,
     диапазон — между ними. Текущий месяц = факт + остаток дней прошлого года × темп."""
     k_ytd = _ratio(series, dt.date(today.year, 1, 1), today,
@@ -187,6 +187,11 @@ def forecast_block(series: Series, today: dt.date) -> Optional[dict]:
     }
 
 
+def forecast_block(series: Series, today: dt.date) -> Optional[dict]:
+    from .seasonal_forecast import forecast
+    return forecast(series, today)
+
+
 def object_block(series: Series, today: dt.date, warnings: List[str]) -> dict:
     return {
         "today": today_block(series, today),
@@ -203,6 +208,8 @@ def object_block(series: Series, today: dt.date, warnings: List[str]) -> dict:
 def sum_forecasts(items: List[Optional[dict]]) -> Optional[dict]:
     """Прогноз «Всё» = сумма прогнозов объектов по месяцам (точка и границы диапазона)."""
     parts = [f for f in items if f]
+    if len(parts) != len(items):
+        return None
     if not parts:
         return None
     months: Dict[int, dict] = {}
@@ -214,7 +221,7 @@ def sum_forecasts(items: List[Optional[dict]]) -> Optional[dict]:
             for key in ("point", "low", "high"):
                 acc[key] += m[key]
     year = {key: sum(f["year"][key] for f in parts) for key in ("fact", "point", "low", "high", "prev_year")}
-    return {"k_ytd": None, "k_recent": None, "k": None, "recent_days": RECENT_DAYS,
+    return {"method": "seasonal_v2_sum_trial", "notes": list(dict.fromkeys(note for f in parts for note in f.get("notes", []))), "k_ytd": None, "k_recent": None, "k": None, "recent_days": RECENT_DAYS,
             "months": [months[m] for m in sorted(months)], "year": year}
 
 
