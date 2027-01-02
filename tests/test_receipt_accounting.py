@@ -98,6 +98,8 @@ class ReceiptAccountingBuild(unittest.TestCase):
                     if guests is not None:
                         self.assertEqual(guests, (c['paid'][period][side] or 0)+(c['free'][period][side] or 0))
                         self.assertEqual(guests, p['people'][period][side])
-                    self.assertEqual(c['accounted_revenue'][period][side], p[period][side])
+                    self.assertEqual(c['admission'][period][side], p[period][side])
+        self.assertEqual(p['revenue_basis'], 'admission_tickets_only')
+        self.assertNotIn('extra', p['people_groups'])
         self.assertNotIn('receipt_accounting',data['objects']['w1'])
         self.assertNotIn('receipt_accounting',data['objects']['v1'])

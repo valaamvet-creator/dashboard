@@ -74,11 +74,11 @@ class Build(unittest.TestCase):
         self.assertEqual(ppl["today"]["prev"], 3)                 # 2025-09-12
         self.assertEqual(ppl["today"]["pct"], 100)
         g = data["objects"]["p1"]["people_groups"]
-        self.assertEqual(list(g), ["private", "organized", "extra"])
+        self.assertEqual(list(g), ["private", "organized"])
         self.assertEqual(g["private"]["today"]["value"], 3)       # полный + льготный
         self.assertEqual(g["organized"]["today"]["value"], 3)     # полный + льготный групповые
         self.assertEqual(g["private"]["today"]["value"] + g["organized"]["today"]["value"], ppl["today"]["value"])
-        self.assertEqual(g["extra"]["today"]["value"], 1)
+        self.assertNotIn("extra", g)
         w = data["objects"]["w1"]["people"]
         self.assertEqual(w["today"]["value"], 15)                 # 10 по чекам + 5 доп. кассы, включая бесплатных
         self.assertIsNone(w["today"]["prev"])                     # 2025 по билетам нет
@@ -95,7 +95,7 @@ class Build(unittest.TestCase):
         p1, w1, v1, a = (data["objects"][k] for k in ("p1", "w1", "v1", "all"))
         self.assertEqual(a["today"]["value"], p1["today"]["value"] + w1["today"]["value"] + v1["today"]["value"])
         self.assertEqual(w1["today"]["value"], 349750)
-        self.assertEqual(a["today"]["prev"], 7000 + 30000)      # у Паасо prev нет
+        self.assertEqual(a["today"]["prev"], (p1["today"]["prev"] or 0) + 7000 + 30000)      # у Паасо prev нет
         self.assertFalse(a["today"]["complete"])                # Паасо и Водопады неполные
         self.assertEqual(list(data["objects"]), ["p1", "w1", "v1", "all"])
 
@@ -108,11 +108,11 @@ class Build(unittest.TestCase):
     def test_writes_payload_from_fixtures(self):
         data, report = run()
         o = data["objects"]["p1"]
-        self.assertEqual(o["today"]["value"], 243350)          # из дампа
+        self.assertEqual(o["today"]["value"], 3800)          # входные позиции, без допуслуг
         self.assertFalse(o["today"]["complete"])
-        self.assertEqual(o["today"]["prev"], None)              # 12.09.2025 в фикстурах нет
+        self.assertEqual(o["today"]["prev"], 2250)              # входные позиции 12.09.2025
         self.assertIn("today_incomplete", o["warnings"])
-        self.assertEqual(report["out_rows_days"], 3)            # 2025-09-11, 2026-09-10, 2026-09-11
+        self.assertEqual(report["out_rows_days"], 4)            # 2025-09-11, 2026-09-10, 2026-09-11
 
     def test_night_fetch_failure_adds_warning(self):
         data, _ = run("--night-fetch-status", "1")

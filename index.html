@@ -171,16 +171,6 @@
     <div class="card" id="blk-ytd"></div>
   </section>
 
-  <section class="card economics" id="paaso-economics" hidden>
-    <div class="t"><span>Паасо · вход и допуслуги</span><span id="econ-range"></span></div>
-    <div class="econ-note">Входная выручка и посетители — по одним и тем же позициям чеков. Общая выручка выше включает допуслуги.</div>
-    <div class="econ-periods" id="econ-periods" aria-label="Период детализации"></div>
-    <div class="econ-grid" id="econ-grid"></div>
-    <div class="econ-warning" id="econ-reconciliation"></div>
-    <div class="econ-note" id="econ-cutoff"></div>
-    <div class="econ-note" id="econ-free-note"></div>
-  </section>
-
   <section class="card">
     <div class="t"><span>По месяцам</span><span id="months-years"></span></div>
     <div class="chart" id="chart"></div>
@@ -276,7 +266,7 @@
         { code: 'private', name: 'Частные посетители', color: '#62d5ff', kind: 'private', pat: '' },
         { code: 'organized', name: 'Организованные группы', color: '#a78bfa', kind: 'organized', pat: '' },
       ],
-      extra: { code: 'extra', name: 'Доп. маршруты (не посетители)', color: '#6b7a90' },
+      extra: null,
       avgTicket: true,
       note: 'посетители — по билетам в чеках дневных касс и ночного терминала; обновляются раз в час',
     },
@@ -348,7 +338,7 @@
     const year = d(o.today.date).getFullYear(), prevYear = year - 1;
     const obj = OBJECTS.find(x => x.code === current);
     const name = obj.name;
-    const what = mode === 'ppl' ? 'Посетители' : current === 'p1' ? 'Вся выручка' : 'Выручка';
+    const what = mode === 'ppl' ? 'Посетители' : current === 'p1' ? 'Входные билеты' : 'Выручка';
     $('title').textContent = what + ' · ' + name;
     document.title = what + ' · ' + name;
 
@@ -368,7 +358,7 @@
     $('blk-ytd').innerHTML = cmpBlock('Год в моменте', rangeLabel(o.ytd.from, o.ytd.to), o.ytd, String(year), String(prevYear));
     if (mode === 'ppl' && o.ytd.value > 0 && TICKETS[current] && TICKETS[current].avgTicket) {
       const avg = base.ytd.value / o.ytd.value, pavg = (o.ytd.prev && base.ytd.prev) ? base.ytd.prev / o.ytd.prev : null;
-      $('blk-ytd').insertAdjacentHTML('beforeend', `<div class="sub">вся выручка на гостя ${rub(avg)}${pavg ? ` · в ${prevYear} — ${rub(pavg)}` : ''}</div>`);
+      $('blk-ytd').insertAdjacentHTML('beforeend', `<div class="sub">выручка входных билетов на посетителя ${rub(avg)}${pavg ? ` · в ${prevYear} — ${rub(pavg)}` : ''}</div>`);
     }
 
     // по месяцам
@@ -404,7 +394,6 @@
       obj.footnote || '',
     ].filter(Boolean).join(' · ');
 
-    renderReceiptAccounting(base, year, prevYear);
     renderShares(o, year, prevYear);
     renderTickets(base, year, prevYear);
 
@@ -422,48 +411,12 @@
       if (!source || source.today_status === 'available') continue;
       sourceWarning = true;
       const last = source.latest_available_day ? ' · последняя дата с данными: ' + dayLabel(source.latest_available_day) : '';
-      msgs.push(entry.name + ': ' + (source.today_status === 'unavailable'
+      msgs.push(entry.name + (source.latest_receipt_at ? ' · последний чек: ' + source.latest_receipt_at.slice(11,16) + ' МСК' : '') + ': ' + (source.today_status === 'unavailable'
         ? 'данные за сегодня не поступили из источника' : 'сегодняшние данные неполные') + last);
     }
     if (!o.today.complete && !sourceWarning) msgs.push('данные за сегодня неполные');
     $('banner').textContent = msgs.join(' · ');
     $('banner').classList.toggle('show', msgs.length > 0);
-  }
-
-  let econPeriod = 'mtd';
-  function renderReceiptAccounting(base, year, prevYear) {
-    const box = $('paaso-economics'), a = base.receipt_accounting;
-    if (current !== 'p1' || !a) { box.hidden = true; return; }
-    box.hidden = false;
-    const periods = [['today','Сегодня'],['week7','7 дней'],['mtd','Месяц'],['prev_month','Прошлый месяц'],['ytd','Год']];
-    const per = econPeriod, c = a.components;
-    $('econ-periods').innerHTML = periods.map(([k,n]) => '<button class="chip' + (k === per ? ' on' : '') + '" data-period="' + k + '">' + n + '</button>').join('');
-    $('econ-periods').querySelectorAll('button').forEach(b => b.onclick = () => {econPeriod=b.dataset.period;renderReceiptAccounting(base,year,prevYear);});
-    const ref = c.admission[per];
-    const priorYear = per === 'prev_month' ? Number(ref.month.slice(0,4))-1 : prevYear;
-    $('econ-range').textContent = per === 'today' ? dayLabel(ref.date) : per === 'prev_month' ? ref.month : rangeLabel(ref.from,ref.to);
-    const peopleFmt = n => n === null || n === undefined ? 'нет данных' : Math.round(n).toLocaleString('ru-RU') + ' чел.';
-    const moneyFmt = n => n === null || n === undefined ? 'нет данных' : rub(n);
-    const metric = (label,b,format) => '<div class="econ-item"><div class="l">' + label + '</div><strong>' + format(b.value) + '</strong><small>' + priorYear + ': ' + format(b.prev) + '</small><small>' + (b.pct === null || b.pct === undefined ? 'нет сопоставимого процента' : pctHtml(b.pct)) + '</small></div>';
-    $('econ-grid').innerHTML = metric('Входные билеты', c.admission[per], moneyFmt)
-      + metric('Допуслуги', c.extras[per], moneyFmt)
-      + metric('Платные посетители', c.paid[per], peopleFmt)
-      + metric('Бесплатные билеты', c.free[per], peopleFmt)
-      + metric('Все посетители по чекам', c.visitors[per], peopleFmt)
-      + metric('Средний платный вход', a.average_paid_entry[per], moneyFmt);
-    const total = c.receipt_total[per], book = c.accounted_revenue[per], other = c.other[per];
-    const delta = (x,y) => x === null || y === null ? null : x-y;
-    const currentDelta=delta(book.value,total.value), previousDelta=delta(book.prev,total.prev);
-    $('econ-reconciliation').textContent = 'Сверка источников. Позиции чеков: ' + moneyFmt(total.value) + '; дневной итог: ' + moneyFmt(book.value)
-      + '; разница (дневной итог − позиции): ' + moneyFmt(currentDelta)
-      + '. ' + priorYear + ': позиции ' + moneyFmt(total.prev) + ', дневной итог ' + moneyFmt(book.prev) + ', разница ' + moneyFmt(previousDelta) + '.'
-      + ((other.value || other.prev) ? ' Прочие позиции вне входа и допуслуг: ' + moneyFmt(other.value) + ' / ' + moneyFmt(other.prev) + '.' : '')
-      + ((currentDelta || previousDelta) ? ' ' + a.reconciliation_note : ' Суммы совпали.');
-    const latest = a.latest_receipt_at ? a.latest_receipt_at.slice(0,19).replace('T',' ') : 'нет документов';
-    $('econ-cutoff').textContent = 'Последний чек в выгрузке: ' + latest + ' МСК. '
-      + (per === 'today' ? 'День открыт: процент к полному прошлогоднему дню скрыт.' : per === 'mtd' || per === 'ytd' ? 'Сравнение предварительное: сегодняшний день ещё идёт, прошлогодние дни полные.' : '')
-      + ' Это данные полученных чеков, не счётчик проходов через вход.';
-    $('econ-free-note').textContent = a.free_note;
   }
 
   // Прогноз: месяц прошлого года × темп текущего (см. server/metrics.py forecast_block)

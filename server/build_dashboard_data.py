@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .metrics import build_payload, object_block, sum_forecasts
-from .receipt_accounting import build_receipt_accounting
+from .receipt_accounting import build_receipt_accounting, read_receipt_accounting
 from .series import (DayTotal, TICKET_GROUPS, W1_TICKET_GROUPS, merge_series, read_daily_total_csv, read_day_z,
                      read_night_sell, read_paaso_tickets, read_sync_dump, read_waterfalls_dump,
                      read_waterfalls_tickets, sum_series)
@@ -60,6 +60,13 @@ def main() -> int:
         w1 = sum_series(w1, w1_extra)
     v1 = read_daily_total_csv(Path(args.vashun_history_csv))
     v1.update(read_daily_total_csv(Path(args.vashun_sheet_csv)))
+    # Owner scope: admission tickets only. Do not mutate financial exports.
+    financial_p1 = p1
+    receipt_paths = [Path(args.p1_receipts), Path(args.night_sell)]
+    receipt_series, receipt_latest, _unknown = read_receipt_accounting(receipt_paths)
+    p1 = receipt_series['admission']
+    if today in p1:
+        p1[today] = DayTotal(p1[today].total, False)
     objects = {"p1": p1, "w1": w1, "v1": v1, "all": sum_series(sum_series(p1, w1), v1)}
 
     # Предупреждения по источникам. Дамп sync-скрипта → p1 и w1; ночная касса → p1; таблица → v1; «Всё» — всё вместе.
@@ -107,16 +114,26 @@ def main() -> int:
     add_people("p1", read_paaso_tickets(Path(args.p1_receipts), Path(args.night_sell)), TICKET_GROUPS, {
         "private": ("full", "conc", "free"),
         "organized": ("grp_full", "grp_conc"),
-        "extra": ("extra",),
     })
     add_people("w1", read_waterfalls_tickets(Path(args.w1_receipts), Path(args.w1_extra_csv)), W1_TICKET_GROUPS, {
         "private": ("full", "conc", "free"),
         "organized": ("grp_full", "grp_conc"),
     })
 
-    # Receipt line accounting is a separate perimeter, never a replacement of financial totals.
+    # Financial accounting retained for internal audit, not displayed.
     payload["objects"]["p1"]["receipt_accounting"] = build_receipt_accounting(
-        [Path(args.p1_receipts), Path(args.night_sell)], p1, today)
+        receipt_paths, financial_p1, today)
+
+    # Preserve missing receipt periods as unavailable instead of factual zero.
+    for period, block in payload["objects"]["p1"]["receipt_accounting"]["components"]["admission"].items():
+        payload["objects"]["p1"][period] = block
+
+    payload["objects"]["p1"]["revenue_basis"] = "admission_tickets_only"
+    payload["objects"]["p1"]["source"] = {
+        "latest_available_day": max(p1).isoformat() if p1 else None,
+        "latest_receipt_at": max(receipt_latest.values()) if receipt_latest else None,
+        "today_status": "incomplete" if today in p1 else "unavailable",
+    }
 
     # Source dates must not be confused with the time the page was rebuilt.
     for code, series in (("w1", w1), ("v1", v1)):
