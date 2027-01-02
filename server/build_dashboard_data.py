@@ -88,10 +88,6 @@ def main() -> int:
     warnings["all"] = warnings["p1"] + [w for w in warnings["w1"] if w not in warnings["p1"]] + warnings["v1"]
 
     payload = build_payload(objects, today, now, warnings)
-    # Known source incident: new Paaso cashbox is not yet available to the loader.
-    if payload["objects"]["p1"]["forecast"]:
-        payload["objects"]["p1"]["forecast"]["notes"].append(
-            "Паасо: новая касса 0010848211012379 пока не учтена; прогноз предварительный")
     # Посетители (режим «чел.»): всего и по группам билетов; сегодня неполный, если неполна выручка объекта.
     def add_people(code: str, tickets: dict, groups, aggregates=None) -> None:
         if not tickets:
@@ -108,7 +104,7 @@ def main() -> int:
             for name, source in display_groups.items()
         }
     add_people("p1", read_paaso_tickets(Path(args.p1_receipts), Path(args.night_sell)), TICKET_GROUPS, {
-        "private": ("full", "conc"),
+        "private": ("full", "conc", "free"),
         "organized": ("grp_full", "grp_conc"),
         "extra": ("extra",),
     })

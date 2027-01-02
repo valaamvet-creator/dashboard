@@ -173,7 +173,7 @@ read_waterfalls_csv = read_daily_total_csv  # старое имя
 
 # --- Посетители объекта p1 по билетам в чеках -------------------------------------------------------
 
-TICKET_GROUPS = ("full", "conc", "grp_full", "grp_conc", "extra")
+TICKET_GROUPS = ("full", "conc", "grp_full", "grp_conc", "free", "extra")
 _EXTRA_WORDS = ("вездеход", "гора", "раутакангус")   # экспериментальные доп. маршруты — не посетители
 
 
@@ -184,6 +184,16 @@ def classify_ticket(name: Optional[str]) -> Optional[str]:
         return None
     if any(w in n for w in _EXTRA_WORDS):
         return "extra"
+    # New cashbox uses service names rather than the older numbered tickets.
+    if n.startswith("услуги") and "паасо" in n:
+        tail = n[n.rfind("(") + 1:].rstrip(")").strip() if "(" in n else ""
+        if not tail:
+            return "full"
+        if any(w in tail for w in ("дети до 7", "прочие льгот", "сортавальск")):
+            return "free"
+        if "груп" in tail:
+            return "grp_conc" if "льгот" in tail else "grp_full"
+        return "conc"
     group = "груп" in n            # «групповой» и опечатка «груповой»
     conc = "льгот" in n
     if group:

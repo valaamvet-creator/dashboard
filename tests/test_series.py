@@ -128,11 +128,11 @@ class Tickets(unittest.TestCase):
         t = read_paaso_tickets(FX / "p1_receipts.csv", FX / "night_sell.csv")
         d = t[dt.date(2026, 9, 11)]
         # полный: 2 + 1 (2 тропы) − 1 (возврат) = 2; льготный 1; групп. полный 1; групп. льготный 2; extra 1
-        self.assertEqual(d.groups, {"full": 2, "conc": 1, "grp_full": 1, "grp_conc": 2, "extra": 1})
+        self.assertEqual(d.groups, {"full": 2, "conc": 1, "grp_full": 1, "grp_conc": 2, "free": 0, "extra": 1})
         self.assertEqual(d.total, 6)                                  # extra не считаем людьми
         self.assertEqual(t[dt.date(2025, 9, 12)].groups["full"], 3)
         # ночной терминал: 2026-09-10 — 2 билета минус 1 возврат билета = 1 человек; 2025-09-11 — 1
-        self.assertEqual(t[dt.date(2026, 9, 10)].groups, {"full": 1, "conc": 0, "grp_full": 0, "grp_conc": 0, "extra": 0})
+        self.assertEqual(t[dt.date(2026, 9, 10)].groups, {"full": 1, "conc": 0, "grp_full": 0, "grp_conc": 0, "free": 0, "extra": 0})
         self.assertEqual(t[dt.date(2025, 9, 11)].total, 1)
 
 
