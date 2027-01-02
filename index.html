@@ -4,30 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101923">
 <title>Выручка</title>
 <style>
   :root{
-    --bg:#0f1419; --card:#161c23; --line:#232b35; --text:#e6edf3; --muted:#8b98a8;
-    --cur:#60a5fa; --prev:#3f4b5c; --accent:#3b82f6; --up:#34d399; --dn:#f87171; --warn:#f59e0b;
+    color-scheme:only dark;
+    --bg:#101923; --card:#192633; --line:#3a4b5c; --text:#f2f6fa; --muted:#b4c3d1;
+    --cur:#62d5ff; --prev:#c2ced9; --accent:#62d5ff; --up:#65e1b5; --dn:#ff9698; --warn:#f7c76b;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);
     font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
     font-variant-numeric:tabular-nums}
-  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
   header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
   h1{font-size:20px;margin:0;font-weight:800}
   #updated{color:var(--muted);font-size:12px;white-space:nowrap}
   .chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-  .chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;background:none;cursor:pointer}
-  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .chip{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;background:none;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#102330;font-weight:700}
   .chip:disabled{cursor:default;opacity:.5}
   .banner{display:none;background:rgba(245,158,11,.12);border:1px solid var(--warn);color:#fcd34d;
     border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
   .banner.show{display:block}
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
   .tiles > .card:first-child{grid-column:1/-1}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
   .l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .v{font-size:26px;font-weight:800;margin-top:4px;line-height:1.1}
   .sub{font-size:12px;color:var(--muted);margin-top:4px}
@@ -35,20 +38,20 @@
   .blocks{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:10px}
   .cmp{display:flex;gap:14px;align-items:center}
   .pair{flex:1;min-width:0}
-  .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .row{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
   .row b{color:var(--text);font-weight:600}
-  .bar{height:10px;border-radius:5px;margin:4px 0 10px;background:var(--prev);outline:1px dashed rgba(255,255,255,.35);outline-offset:-1px}
+  .bar{height:10px;border-radius:4px;margin:6px 0 12px;background:var(--prev)}
   .bar.cur{background:var(--cur);outline:none}
-  .big{font-size:26px;font-weight:800;min-width:84px;text-align:right}
-  .t{display:flex;justify-content:space-between;margin-bottom:8px}
-  .t span:last-child{color:var(--muted);font-size:12px}
-  .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:150px;margin-top:6px}
+  .big{font-size:26px;font-weight:750;min-width:84px;text-align:right;letter-spacing:-.04em}
+  .t{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:14px;font-weight:650}
+  .t span:last-child{color:var(--muted);font-size:12px;font-weight:400;text-align:right}
+  .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:180px;margin-top:12px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),rgba(180,195,209,.10) calc(25% - 1px),rgba(180,195,209,.10) 25%)}
   .m{display:flex;gap:2px;align-items:flex-end;height:100%}
   .m i{flex:1;display:block;border-radius:3px 3px 0 0;background:var(--cur);min-height:0}
-  .m i.p{background:var(--prev);outline:1px dashed rgba(255,255,255,.35);outline-offset:-1px}
+  .m i.p{background:var(--prev)}
   .axis,.pcts{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;font-size:11px;text-align:center;margin-top:4px}
   .axis{color:var(--muted)}
-  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted);margin-top:8px}
   .legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   .note{font-size:11px;color:var(--muted);margin-top:6px}
   footer{color:var(--muted);font-size:12px;text-align:center;margin:18px 0 8px}
@@ -60,7 +63,7 @@
   /* билеты: два кольца */
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
   .seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 11px;cursor:pointer}
-  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  .seg button.on{background:var(--accent);color:#102330;font-weight:700}
   .rings{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;align-items:center;margin-top:6px}
   .rings > div{display:flex;flex-direction:column;align-items:center}
   .ring.big{width:170px;height:170px}.ring.big .ring-in{inset:36px;font-size:16px}
@@ -76,10 +79,10 @@
   .tk-tot .l{margin-bottom:2px}.tk-tot b{font-size:17px;font-weight:800;display:block}.tk-tot small{font-size:12px}
   @media (max-width:799px){ .rings{grid-template-columns:1fr 1fr} .ring.big{width:140px;height:140px} .ring.big .ring-in{inset:30px;font-size:14px} .ring.small{width:104px;height:104px} .ring.small .ring-in{inset:22px;font-size:12px} .tk-tot{grid-template-columns:1fr} }
   /* прогноз */
-  .m i.fc, .legend b.fc{background:repeating-linear-gradient(135deg, var(--cur) 0 3px, transparent 3px 6px);opacity:.75}
+  .m i.fc, .legend b.fc{background:repeating-linear-gradient(135deg,var(--cur) 0 3px,#244b61 3px 6px);opacity:1}
   .m i.stack{background:var(--cur);position:relative;display:flex;flex-direction:column}
-  .m i.stack b{display:block;width:100%;background:repeating-linear-gradient(135deg, #0f1419 0 3px, transparent 3px 6px);opacity:.75}
-  .pcts .fcp{opacity:.7;font-style:italic}
+  .m i.stack b{display:block;width:100%;background:repeating-linear-gradient(135deg,var(--cur) 0 3px,#244b61 3px 6px);opacity:1}
+  .pcts .fcp{opacity:1;font-style:italic}
   .fcy{display:grid;grid-template-columns:1fr;gap:12px}
   .fcy .v{font-size:26px}
   .fcy .range{color:var(--muted);font-size:13px}
@@ -119,7 +122,19 @@
     .v,.big{font-size:30px}
     .chart{height:220px}
   }
+  button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  .chip:hover:not(:disabled):not(.on){border-color:var(--cur);color:var(--text)}
+  .tiles>.card:first-child{border-top:3px solid var(--cur)}
+  .pcts>span{min-width:0}
   @media (max-width:799px){
+    .wrap{padding:16px 12px}
+    .card{padding:16px 14px}
+    .blocks{gap:12px}
+    .cmp{gap:10px}
+    .big{font-size:25px;min-width:78px}
+    .pcts{gap:2px;font-size:10px;line-height:1.55}
+    .axis{gap:2px;font-size:10px}
+    .mode .chip{min-height:36px}
     header{flex-wrap:wrap}
     #updated{white-space:normal}
   }
@@ -228,9 +243,9 @@
   const STALE_MIN = 60;
   // Цвета подобраны по ЯРКОСТИ (монохромный экран, ч/б печать): светлый / средний / тёмный + узор.
   const SHARE_PARTS = [
-    { code: 'p1', name: 'Паасо', color: '#60a5fa', pat: '' },
+    { code: 'p1', name: 'Паасо', color: '#62d5ff', pat: '' },
     { code: 'w1', name: 'Водопады', color: '#bae6fd', pat: 'pat-stripes' },
-    { code: 'v1', name: 'Вашунь', color: '#7c5cd6', pat: 'pat-dots' },
+    { code: 'v1', name: 'Вашунь', color: '#b5a0ef', pat: 'pat-dots' },
   ];
   let current = 'p1';
   let mode = 'rub';                                   // 'rub' — рубли, 'ppl' — посетители (где есть данные)
@@ -239,7 +254,7 @@
   const TICKETS = {
     p1: {
       parts: [
-        { code: 'private', name: 'Частные посетители', color: '#60a5fa', kind: 'private', pat: '' },
+        { code: 'private', name: 'Частные посетители', color: '#62d5ff', kind: 'private', pat: '' },
         { code: 'organized', name: 'Организованные группы', color: '#a78bfa', kind: 'organized', pat: '' },
       ],
       extra: { code: 'extra', name: 'Доп. маршруты (не посетители)', color: '#6b7a90' },
@@ -248,7 +263,7 @@
     },
     w1: {
       parts: [
-        { code: 'private', name: 'Частные посетители', color: '#60a5fa', kind: 'private', pat: '' },
+        { code: 'private', name: 'Частные посетители', color: '#62d5ff', kind: 'private', pat: '' },
         { code: 'organized', name: 'Организованные группы', color: '#a78bfa', kind: 'organized', pat: '' },
       ],
       extra: null,
