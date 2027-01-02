@@ -174,7 +174,7 @@ read_waterfalls_csv = read_daily_total_csv  # старое имя
 # --- Посетители объекта p1 по билетам в чеках -------------------------------------------------------
 
 TICKET_GROUPS = ("full", "conc", "grp_full", "grp_conc", "free", "extra")
-_EXTRA_WORDS = ("вездеход", "гора", "раутакангус")   # экспериментальные доп. маршруты — не посетители
+_EXTRA_WORDS = ("вездеход", "раутакангус")   # экспериментальные доп. маршруты — не посетители
 
 
 def classify_ticket(name: Optional[str]) -> Optional[str]:
@@ -182,6 +182,9 @@ def classify_ticket(name: Optional[str]) -> Optional[str]:
     n = (name or "").strip().lower().lstrip("0123456789. ")
     if not n:
         return None
+    # Owner confirmed: these legacy names are main Paaso admission, not add-ons.
+    if n in {"гора", "льготный гора"}:
+        return "conc" if "льгот" in n else "full"
     if any(w in n for w in _EXTRA_WORDS):
         return "extra"
     # New cashbox uses service names rather than the older numbered tickets.
