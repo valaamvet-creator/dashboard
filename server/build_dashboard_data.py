@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from .metrics import build_payload, object_block, sum_forecasts
+from .receipt_accounting import build_receipt_accounting
 from .series import (DayTotal, TICKET_GROUPS, W1_TICKET_GROUPS, merge_series, read_daily_total_csv, read_day_z,
                      read_night_sell, read_paaso_tickets, read_sync_dump, read_waterfalls_dump,
                      read_waterfalls_tickets, sum_series)
@@ -112,6 +113,10 @@ def main() -> int:
         "private": ("full", "conc", "free"),
         "organized": ("grp_full", "grp_conc"),
     })
+
+    # Receipt line accounting is a separate perimeter, never a replacement of financial totals.
+    payload["objects"]["p1"]["receipt_accounting"] = build_receipt_accounting(
+        [Path(args.p1_receipts), Path(args.night_sell)], p1, today)
 
     # Source dates must not be confused with the time the page was rebuilt.
     for code, series in (("w1", w1), ("v1", v1)):
